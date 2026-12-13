@@ -1,0 +1,24 @@
+workflows:
+  ios-unsigned:
+    name: Build unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate
+        script: xcodegen generate --spec ios/project.yml
+      - name: Build
+        script: |
+          xcodebuild -project ios/NinebotDebug.xcodeproj -scheme NinebotDebug \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package
+        script: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/NinebotDebug.app out/Payload/
+          cd out && zip -qry NinebotDebug-unsigned.ipa Payload
+    artifacts:
+      - out/*.ipa
